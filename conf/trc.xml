@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<trc_db unknown_exp_status="passed_ok">
+  <test name="odhcpd-ts" type="package">
+    <objective>odhcpd Security Test Suite</objective>
+    <iter result="PASSED">
+      <test name="prologue" type="script"><objective>Test suite prologue</objective>
+        <iter result="PASSED"/></test>
+      <test name="serve-live" type="package">
+        <objective>Dynamic DHCPv6 serve-live on odhcpd (live netns exchange)</objective>
+        <iter result="PASSED">
+          <test name="prologue" type="script"><objective>Group prologue</objective>
+            <iter result="PASSED"/></test>
+          <test name="serve_live" type="script">
+            <objective>odhcpd binds DHCPv6, serves an address, survives malformed SOLICITs, and serves again</objective>
+            <iter result="PASSED"/>
+          </test>
+          <test name="epilogue" type="script"><objective>Group epilogue</objective>
+            <iter result="PASSED"/></test>
+        </iter>
+      </test>
+      <test name="epilogue" type="script"><objective>Test suite epilogue</objective>
+        <iter result="PASSED"/></test>
+    </iter>
+  </test>
+</trc_db>

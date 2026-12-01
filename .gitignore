@@ -1,0 +1,6 @@
+# Build + analysis artifacts (produced on the native host; never committed)
+build/
+build-dut/
+dut-prefix/
+tmp/
+*.log
