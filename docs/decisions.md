@@ -226,14 +226,25 @@ the choice, the reason, the consequences, and how a run verifies the choice.
   It is the smallest linkable unit that exposes the handler, as Step 5 and the
   task ask when a daemon cannot be reduced to a library.
 - **Local validation limit.** `src/dhcpv6.c` is Linux-only (it includes
-  `sys/timerfd.h`, `resolv.h` with `_res`, and `netinet/ether.h`), so it does
-  not compile on the macOS workstation used for this rebuild. The stub set was
-  derived from a static scan of the cross-unit calls `dhcpv6.c` makes in this
-  build; the portable harness logic (the datagram builders) was checked
-  locally; the XML and the conformance gate were run locally. The TU compile
-  and the dead-code-strip link are verified by the central native run
-  (`verification.md`). A stub the scan missed would surface as an undefined
-  symbol at link; the fix is to stub the superset the link names (the surviving
-  set is toolchain dependent).
+  `sys/timerfd.h`, `resolv.h` with `_res`, and `netinet/ether.h`), so the full
+  translation unit does not compile on the macOS workstation. The stub
+  signatures, however, were checked against the real pinned headers:
+  `parse-safety/odhcpd_harness.h` compiles clean (clang `-fsyntax-only`) when
+  it includes the pinned `odhcpd.h` (commit `b14cf98c`) and the pinned libubox
+  headers (`49056d17`), which proves every stub prototype matches the header
+  declaration verbatim (return type and parameters). The portable harness logic
+  (the datagram builders) and the harness glue (against a mock daemon header)
+  were run locally; the XML and the conformance gate were run locally. The full
+  TU compile and the dead-code-strip link are verified by the central native
+  run (`verification.md`). A stub the scan missed would surface as an undefined
+  symbol at link; the fix is to stub the superset the link names.
+- **Reproducible fetch.** `tsapi_build_fetch` forces the odhcpd working tree to
+  exactly the pinned commit on every prepare (`git checkout --force` then
+  `git reset --hard <sha>`), and `tsapi_build_apply_patches` re-applies the
+  QSDK patches to that clean tree with no stamp. This is deliberate: a prepare
+  that reused a `/tmp` build area left at a non-pin commit would otherwise
+  compile a non-pin `odhcpd.h` (the one defect class a static-only local check
+  cannot catch), and the stub prototypes, correct for the pin, would then
+  conflict with the drifted header.
 - **Verification.** The deployment and parse-safety prologues build with these
   flags; a link failure fails the group.

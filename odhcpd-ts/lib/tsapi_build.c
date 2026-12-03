@@ -87,36 +87,61 @@ tsapi_build_fetch(tapi_job_factory_t *factory, const char *url,
                   const char *dir, const char *sha)
 {
     const char *clone[] = { "git", "clone", "--quiet", url, dir, NULL };
-    const char *checkout[] = { "git", "-C", dir, "checkout", "--quiet", sha,
-                               NULL };
+    /* -f (force): discard any working-tree changes a prior run left, so a
+     * pre-existing clone cannot keep the tree off the pin. */
+    const char *checkout[] = { "git", "-C", dir, "checkout", "--force",
+                               "--quiet", sha, NULL };
     const char *fetch_sha[] = { "git", "-C", dir, "fetch", "--quiet",
                                 "origin", sha, NULL };
+    const char *reset_hard[] = { "git", "-C", dir, "reset", "--quiet",
+                                 "--hard", sha, NULL };
     int      code = -1;
     te_errno rc;
 
-    /* A re-run finds the directory already cloned; that is not an error. */
+    /* A re-run finds the directory already cloned; that is not an error. A
+     * pre-existing clone may be at the wrong commit (a leftover /tmp build
+     * area, the old suite's cache, a partial run). The steps below force the
+     * working tree to exactly the pin regardless of its prior state, so the
+     * compile can never see a non-pin odhcpd.h. */
     (void)tsapi_build_run_prog(factory, clone, &code);
 
-    rc = tsapi_build_run_prog(factory, checkout, &code);
-    if (rc == 0 && code == 0)
-        return 0;
+    /* Best-effort: make sure the pinned object is present (a shallow or
+     * stale clone may lack it). A full clone already has it. */
+    (void)tsapi_build_run_prog(factory, fetch_sha, &code);
 
-    /* The pin may be newer than the default clone depth; fetch it, retry. */
-    rc = tsapi_build_run_prog(factory, fetch_sha, &code);
-    if (rc != 0)
-        return rc;
-    if (code != 0)
-    {
-        ERROR("cannot fetch %s at %s (exit %d)", url, sha, code);
-        return TE_RC(TE_TAPI, TE_ESHCMD);
-    }
     rc = tsapi_build_run_prog(factory, checkout, &code);
+    if (rc == 0 && code != 0)
+    {
+        /* The object was not present; fetch it explicitly and retry. */
+        rc = tsapi_build_run_prog(factory, fetch_sha, &code);
+        if (rc == 0 && code != 0)
+            rc = TE_RC(TE_TAPI, TE_ESHCMD);
+        if (rc != 0)
+        {
+            ERROR("cannot fetch %s at %s (exit %d)", url, sha, code);
+            return rc;
+        }
+        rc = tsapi_build_run_prog(factory, checkout, &code);
+        if (rc == 0 && code != 0)
+            rc = TE_RC(TE_TAPI, TE_ESHCMD);
+    }
     if (rc != 0)
-        return rc;
-    if (code != 0)
     {
         ERROR("cannot checkout %s at %s (exit %d)", url, sha, code);
-        return TE_RC(TE_TAPI, TE_ESHCMD);
+        return rc;
+    }
+
+    /* Force the tracked tree to exactly the pin. This reverts any QSDK
+     * patches a prior prepare applied, so apply_patches re-applies them to a
+     * clean pinned tree (it no longer trusts a stamp). This is what makes the
+     * build reproducible across a reused /tmp build area. */
+    rc = tsapi_build_run_prog(factory, reset_hard, &code);
+    if (rc == 0 && code != 0)
+        rc = TE_RC(TE_TAPI, TE_ESHCMD);
+    if (rc != 0)
+    {
+        ERROR("cannot reset %s to %s (exit %d)", dir, sha, code);
+        return rc;
     }
     return 0;
 }
@@ -124,23 +149,14 @@ tsapi_build_fetch(tapi_job_factory_t *factory, const char *url,
 te_errno
 tsapi_build_apply_patches(tapi_job_factory_t *factory, const char *topdir)
 {
-    tapi_fs_entry stamp;
     size_t        i;
     int           code = -1;
-    te_errno      rc;
+    te_errno      rc = 0;
 
-    /* Idempotent: skip if the stamp shows the patches are already in. */
-    memset(&stamp, 0, sizeof(stamp));
-    rc = tapi_fs_stat(factory, TSAPI_PATCH_STAMP, &stamp);
-    if (rc == 0)
-    {
-        tapi_fs_entry_free(&stamp);
-        RING("QSDK patches already applied (stamp present)");
-        return 0;
-    }
-    if (TE_RC_GET_ERROR(rc) != TE_ENOENT)
-        return rc;
-
+    /* tsapi_build_fetch resets the tree to a clean pinned checkout before
+     * this runs, so the patches always apply to clean source and there is no
+     * stamp to consult. patch -p1 would fail on an already-patched tree, but
+     * the reset guarantees a clean tree every prepare. */
     for (i = 0; i < TE_ARRAY_LEN(tsapi_qsdk_patches); i++)
     {
         te_string   path = TE_STRING_INIT;
@@ -162,13 +178,6 @@ tsapi_build_apply_patches(tapi_job_factory_t *factory, const char *topdir)
         te_string_free(&path);
     }
 
-    {
-        const char *touch[] = { "touch", TSAPI_PATCH_STAMP, NULL };
-
-        rc = tsapi_build_run_prog(factory, touch, &code);
-        if (rc == 0 && code != 0)
-            rc = TE_RC(TE_TAPI, TE_ESHCMD);
-    }
     return rc;
 }
 

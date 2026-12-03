@@ -70,8 +70,6 @@ extern "C" {
 /* The compiled parse-unit object, the deployment build artifact (a compile
  * check that the real TU builds at the pin). */
 #define TSAPI_PARSE_OBJ     TSAPI_BUILD_OUT "/dhcpv6.o"
-/* A stamp that records the QSDK patches were applied to the source. */
-#define TSAPI_PATCH_STAMP   TSAPI_ODHCPD_SRC "/.qsdk-patched"
 
 /* The AddressSanitizer + libFuzzer target built from the harness (which
  * includes the parse unit). The parse-safety and known-bugs groups drive
@@ -124,9 +122,9 @@ extern te_errno tsapi_build_fetch(tapi_job_factory_t *factory,
 /**
  * Apply the vendored QSDK patches to the fetched odhcpd source.
  *
- * Idempotent: a stamp file records that the patches were applied, so a
- * re-run on a reused build area does not apply them twice. The patches
- * live under @c <topdir>/dut/qsdk-r50/patches.
+ * tsapi_build_fetch() resets the tree to a clean pinned checkout before this
+ * runs, so the patches always apply to clean source and no stamp is needed.
+ * The patches live under @c <topdir>/dut/qsdk-r50/patches.
  *
  * @param factory       Job factory.
  * @param topdir        Suite source root (TS_TOPDIR on the agent).
