@@ -75,8 +75,10 @@ odhcpd_get_interface_by_index(int ifindex)
     return NULL;                 /* relay target lookup: none */
 }
 
+/* The QSDK patches 0003/0004 drop the const from the first parameter; match
+ * the patched prototype exactly (int, non-const struct interface *). */
 int
-odhcpd_get_interface_dns_addr(const struct interface *iface,
+odhcpd_get_interface_dns_addr(struct interface *iface,
                               struct in6_addr *addr)
 {
     (void)iface; (void)addr;

@@ -228,11 +228,17 @@ the choice, the reason, the consequences, and how a run verifies the choice.
 - **Local validation limit.** `src/dhcpv6.c` is Linux-only (it includes
   `sys/timerfd.h`, `resolv.h` with `_res`, and `netinet/ether.h`), so the full
   translation unit does not compile on the macOS workstation. The stub
-  signatures, however, were checked against the real pinned headers:
-  `parse-safety/odhcpd_harness.h` compiles clean (clang `-fsyntax-only`) when
-  it includes the pinned `odhcpd.h` (commit `b14cf98c`) and the pinned libubox
-  headers (`49056d17`), which proves every stub prototype matches the header
-  declaration verbatim (return type and parameters). The portable harness logic
+  signatures, however, were checked against the real headers AS PATCHED: the
+  QSDK patches 0003 and 0004 change some prototypes (for example they drop the
+  `const` from `odhcpd_get_interface_dns_addr`'s first parameter), so the audit
+  applies the ten patches to a fetched pinned tree first and greps the patched
+  headers. `parse-safety/odhcpd_harness.h` compiles clean (clang
+  `-fsyntax-only`) when it includes the PATCHED `odhcpd.h` (pin `b14cf98c` plus
+  the ten patches) and the pinned libubox headers (`49056d17`), which proves
+  every stub prototype matches the patched declaration verbatim (return type,
+  parameters and const-qualifiers). The old `const` stub was confirmed to
+  reproduce the exact conflicting-types error against the patched header, and
+  the corrected stub compiles clean. The portable harness logic
   (the datagram builders) and the harness glue (against a mock daemon header)
   were run locally; the XML and the conformance gate were run locally. The full
   TU compile and the dead-code-strip link are verified by the central native
