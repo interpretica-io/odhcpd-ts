@@ -1,0 +1,30 @@
+# SanitizerCoverage allowlist for the odhcpd parse-safety fuzz target.
+#
+# Instrument only the inbound DHCPv6 message handler graph and the harness
+# entry. dhcpv6.c also defines dhcpv6_init and dhcpv6_setup_interface, the
+# daemon socket setup, which the harness never calls. Restricting
+# SanitizerCoverage to the handler graph keeps the coverage PC-table
+# (__sancov_pcs) from holding a pointer to those two functions. Without
+# this, the retained PC-table roots dhcpv6_setup_interface, which
+# -Wl,--gc-sections then cannot drop, and its daemon callees
+# (odhcpd_register, dhcpv6_ia_init, dhcpv6_ia_setup_interface, uloop) are
+# not defined in this in-process build, so the link fails. With the
+# allowlist those two functions carry no coverage reference, gc-sections
+# drops them, and only the handler graph is linked and fuzzed.
+#
+# The entry (handle_dhcpv6) is driven on a server-mode interface, so the
+# server request parse is what runs: the client header parse, the recursive
+# relay-message unwrap (handle_nested_message), the option walk, and the
+# DHCPv4-over-DHCPv6 option extraction. The relay-forward functions are
+# referenced by handle_dhcpv6 and so are kept by the linker, but they are
+# never executed here (they need the live daemon), so leaving them out of
+# the allowlist is harmless.
+#
+# One function per line, special-case-list syntax (clang -fsanitize-coverage-allowlist).
+fun:handle_dhcpv6
+fun:handle_client_request
+fun:handle_nested_message
+fun:update_nested_message
+fun:dhcpv6_4o6_query
+fun:send_reply
+fun:LLVMFuzzerTestOneInput

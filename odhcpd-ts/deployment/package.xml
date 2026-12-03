@@ -1,0 +1,131 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>Deployment tests</description>
+
+    <!-- @page odhcpd-ts-deployment Deployment Tests
+          @objective Reproduce the odhcpd inbound-handler build and link, and
+                     prove a valid DHCPv6 SOLICIT parses (decision D1).
+
+          @par Test Groups:
+          - @ref odhcpd-ts-deployment-build - the build manifest
+          - @ref odhcpd-ts-deployment-smoke - the traced smoke parse
+
+          @par Requirements:
+          REQ-DEP-1, REQ-PARSE-1, REQ-OBS-1
+
+          @par Notes:
+          - The group acts on the IUT agent, which is localhost (D6).
+          - The prologue fetches the pinned odhcpd and libubox sources, applies
+            the QSDK patches, compiles src/dhcpv6.c with tapi_cc, and links the
+            consumer (which includes the translation unit) with dead-code strip
+            so the daemon socket setup drops (D10). A build or link failure
+            fails the group (D1, Step 5).
+          - The smoke parse runs traced through strace (the one accepted
+            script exception, D4).
+    -->
+
+    <author mailto="aleksandr.terentev@interpretica.io" />
+
+    <session track_conf="silent">
+        <!-- @page odhcpd-ts-deployment-prologue Deployment Group Prologue
+              @objective Fetch and patch the source, build the parse unit,
+                         link the consumer.
+
+              @par Scenario:
+              -# Build a factory on the IUT agent.
+              -# Fetch the pinned sources and apply the QSDK patches.
+              -# Compile src/dhcpv6.c into an object with tapi_cc.
+              -# Link the consumer with dead-code strip.
+        -->
+        <prologue>
+            <script name="prologue">
+                <objective>
+                    Reproduce the odhcpd inbound-handler build on the IUT
+                    agent.
+
+                    - Fetch the pinned sources and apply the QSDK patches.
+                    - Compile src/dhcpv6.c the way the recipe builds it.
+                    - Link the consumer that drives the isolated handler.
+                    - A build or link failure fails the group (D1).
+
+                    @md
+                </objective>
+            </script>
+        </prologue>
+
+        <!-- @page odhcpd-ts-deployment-epilogue Deployment Group Epilogue
+              @objective Finalize the deployment group.
+
+              @par Scenario:
+              -# The build area is left in place; nothing to undo.
+        -->
+        <epilogue>
+            <script name="epilogue">
+                <objective>
+                    Finalize the deployment group.
+
+                    - The build area under /tmp is left for re-runs.
+                    - Nothing to undo.
+
+                    @md
+                </objective>
+            </script>
+        </epilogue>
+
+        <!-- @page odhcpd-ts-deployment-build Build Manifest
+              @objective The parse-unit object and the consumer exist and are
+                         non-empty.
+
+              @par Requirements:
+              REQ-DEP-1
+
+              @par Scenario:
+              -# Build a factory on the IUT agent.
+              -# Check the parse-unit object with tapi_fs_stat.
+              -# Check the consumer artifact with tapi_fs_stat.
+
+              @par Expected Results:
+              - Both artifacts exist, are regular files, and are non-empty.
+        -->
+        <run name="build">
+            <script name="build">
+                <objective>
+                    Check the deployment manifest.
+
+                    - The odhcpd dhcpv6.c object exists and is non-empty.
+                    - The consumer exists and is non-empty.
+                    - A missing artifact is a deployment failure (D1).
+
+                    @md
+                </objective>
+            </script>
+        </run>
+
+        <!-- @page odhcpd-ts-deployment-smoke Traced Smoke Parse
+              @objective A valid DHCPv6 SOLICIT parses, observed under a trace.
+
+              @par Requirements:
+              REQ-PARSE-1, REQ-OBS-1
+
+              @par Scenario:
+              -# Build a factory on the IUT agent.
+              -# Run the consumer under strace and parse the trace (D4).
+              -# Check the consumer exited 0 and the trace was readable.
+
+              @par Expected Results:
+              - The consumer exits 0 and the trace has at least one line.
+        -->
+        <run name="smoke">
+            <script name="smoke">
+                <objective>
+                    Traced smoke parse of a valid DHCPv6 SOLICIT.
+
+                    - The consumer parses a valid SOLICIT and exits 0.
+                    - The run is traced; an unreadable trace is an error (D4).
+
+                    @md
+                </objective>
+            </script>
+        </run>
+    </session>
+</package>

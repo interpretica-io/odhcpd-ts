@@ -1,0 +1,164 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>Parse-safety tests</description>
+
+    <!-- @page odhcpd-ts-parse-safety Parse-safety Tests
+          @objective Drive the odhcpd inbound DHCPv6 message handler with a
+                     fuzzer under a sanitizer and with crafted boundary
+                     datagrams.
+
+          @par Test Groups:
+          - @ref odhcpd-ts-parse-safety-parse_drive - boundary and negative inputs
+          - @ref odhcpd-ts-parse-safety-fuzz_parse - the fuzzing campaign
+
+          @par Requirements:
+          REQ-PARSE-1, REQ-ROB-1, REQ-ROB-2, REQ-ROB-3, REQ-RES-1, REQ-SEC-1,
+          REQ-SEC-2
+
+          @par Notes:
+          - The prologue builds the libFuzzer target under AddressSanitizer
+            with tapi_cc (decision D3, no hand-rolled fuzzer script). The
+            handler is isolated out of the daemon with dead-code strip so only
+            the inbound server-request parse graph is kept (decision D10).
+          - fuzz_parse runs single-process (not forked) and fails only on a
+            campaign that neither progressed nor saved a real defect; crashes
+            are logged, not failed (decision D7, OQ-3).
+          - The isolated surface is the server-mode request parse. True relay
+            forwarding needs the live daemon and is out of scope (D10).
+    -->
+
+    <author mailto="aleksandr.terentev@interpretica.io" />
+
+    <session track_conf="silent">
+        <!-- @page odhcpd-ts-parse-safety-prologue Parse-safety Group Prologue
+              @objective Fetch and patch the source, build the ASan libFuzzer
+                         target.
+
+              @par Scenario:
+              -# Build a factory on the IUT agent.
+              -# Fetch and patch the pinned source; create the corpus dirs.
+              -# Build the libFuzzer target with -fsanitize=fuzzer,address.
+        -->
+        <prologue>
+            <script name="prologue">
+                <objective>
+                    Build the libFuzzer target under AddressSanitizer.
+
+                    - Fetch and patch the pinned odhcpd source.
+                    - Compile fuzz_dhcpv6.c (which includes src/dhcpv6.c) into
+                      one ASan target with dead-code strip.
+
+                    @md
+                </objective>
+            </script>
+        </prologue>
+
+        <!-- @page odhcpd-ts-parse-safety-epilogue Parse-safety Group Epilogue
+              @objective Finalize the parse-safety group.
+
+              @par Scenario:
+              -# The crafted inputs stay on the agent; nothing to undo (D5).
+        -->
+        <epilogue>
+            <script name="epilogue">
+                <objective>
+                    Finalize the parse-safety group.
+
+                    - Crafted inputs stay on the agent, out of the repo (D5).
+                    - Nothing to undo.
+
+                    @md
+                </objective>
+            </script>
+        </epilogue>
+
+        <!-- @page odhcpd-ts-parse-safety-parse_drive Boundary and Negative Inputs
+              @objective The inbound handler survives crafted DHCPv6 datagrams
+                         on the pinned revision.
+
+              @par Requirements:
+              REQ-PARSE-1, REQ-ROB-1, REQ-ROB-2, REQ-ROB-3, REQ-RES-1
+
+              @par Test Parameters:
+              | Parameter | Values                                               | Description                 |
+              |===========|======================================================|=============================|
+              | scenario  | valid / short-header / no-options / truncated-option / oversized-option / option-exact-end / ia-na-empty / oro / rapid-commit / nested-relay | The crafted datagram |
+
+              @par Scenario:
+              -# Parse the scenario parameter.
+              -# Build the crafted datagram and write it to the agent.
+              -# Replay it against the ASan target as one program.
+              -# The target must exit 0 (no crash, no ASan error).
+
+              @par Expected Results:
+              - Every scenario exits 0: the handler parsed the datagram.
+        -->
+        <run name="parse_drive">
+            <script name="parse_drive">
+                <objective>
+                    Deterministic boundary and negative DHCPv6 datagrams.
+
+                    - valid: a well-formed SOLICIT with a client id.
+                    - short-header: a datagram below the client header length.
+                    - no-options: a bare client header.
+                    - truncated-option: an option longer than the datagram.
+                    - oversized-option: an option declaring 0xffff bytes.
+                    - option-exact-end: an option ending at the buffer end.
+                    - ia-na-empty: a zero-length IA_NA option.
+                    - oro: an option-request option.
+                    - rapid-commit: a zero-length rapid-commit flag.
+                    - nested-relay: a relay-forward wrapping a client message.
+                    - Each must be handled without a crash (REQ-ROB, REQ-RES).
+
+                    @md
+                </objective>
+            </script>
+
+            <arg name="scenario">
+                <value>valid</value>
+                <value>short-header</value>
+                <value>no-options</value>
+                <value>truncated-option</value>
+                <value>oversized-option</value>
+                <value>option-exact-end</value>
+                <value>ia-na-empty</value>
+                <value>oro</value>
+                <value>rapid-commit</value>
+                <value>nested-relay</value>
+            </arg>
+        </run>
+
+        <!-- @page odhcpd-ts-parse-safety-fuzz_parse Fuzzing Campaign
+              @objective Fuzz the inbound handler under a sanitizer and prove
+                         the campaign really fuzzed.
+
+              @par Requirements:
+              REQ-SEC-1, REQ-SEC-2
+
+              @par Scenario:
+              -# Build a factory on the IUT agent.
+              -# Run the libFuzzer campaign single-process through tapi_fuzz.
+              -# Check the campaign executed enough (execs threshold).
+              -# Collect, deduplicate and log the crashes (D7).
+
+              @par Expected Results:
+              - The iteration passes when the campaign progressed or saved a
+                real defect; it fails only when the campaign did not run (a
+                broken harness).
+        -->
+        <run name="fuzz_parse">
+            <script name="fuzz_parse">
+                <objective>
+                    Fuzzing campaign over the inbound handler (ASan),
+                    single-process.
+
+                    - Fails only if the campaign neither progressed nor saved
+                      a real defect.
+                    - Crashes are logged, not failed (decision D7).
+
+                    @md
+                </objective>
+            </script>
+        </run>
+    </session>
+</package>
