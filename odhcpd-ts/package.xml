@@ -1,31 +1,97 @@
 <?xml version="1.0" ?>
 <package version="1.0">
-    <description>odhcpd Security Test Suite</description>
+    <description>odhcpd DHCPv6 Handler Security Test Suite</description>
 
-    <!-- @page odhcpd-ts odhcpd Security Test Suite
-          @objective Test suite for odhcpd, the DHCPv6 and router-advertisement
-          server as Qualcomm QSDK ships it. It tests the server over a live
-          DHCPv6 exchange.
+    <!-- @page odhcpd-ts odhcpd DHCPv6 Handler Security Test Suite
+          @objective Prove the memory safety and host posture of the odhcpd
+                     inbound DHCPv6 message handler as Qualcomm QSDK ships it.
+                     Built to the internal-create-ts standard; read docs/ first.
 
           @par Test Groups:
-          - @ref odhcpd-ts-serve-live - live DHCPv6 serve-safety in a network namespace
+          - @ref odhcpd-ts-host-baseline - posture of the IUT agent host
+          - @ref odhcpd-ts-deployment - build, link and traced smoke parse
+          - @ref odhcpd-ts-parse-safety - fuzzing and boundary inputs
+          - @ref odhcpd-ts-known-bugs - status of the known findings
+          - @ref odhcpd-ts-analyzer - static-analyzer findings (empty)
     -->
 
     <author mailto="aleksandr.terentev@interpretica.io" />
 
     <session track_conf="silent">
+        <!-- @page odhcpd-ts-prologue Test Suite Prologue
+              @objective Prepare test environment for all test groups.
+
+              @par Scenario:
+              -# No special setup is required for this test suite.
+        -->
         <prologue>
             <script name="prologue">
-                <objective>Prepare test environment. - No special setup at suite level. @md</objective>
+                <objective>
+                    Prepare test environment.
+
+                    - No special setup is required for this test suite.
+
+                    @md
+                </objective>
             </script>
         </prologue>
+
+        <!-- @page odhcpd-ts-epilogue Test Suite Epilogue
+              @objective Finalize test execution and clean up resources.
+
+              @par Scenario:
+              -# No cleanup actions are required.
+        -->
         <epilogue>
             <script name="epilogue">
-                <objective>Finalize test execution. - No cleanup at suite level. @md</objective>
+                <objective>
+                    Finalize test execution.
+
+                    - No cleanup actions are required for this test suite.
+
+                    @md
+                </objective>
             </script>
         </epilogue>
+
+        <!-- @page odhcpd-ts-host-baseline Host-baseline Tests
+              @objective Audit the security posture of the IUT agent host.
+              @see @ref odhcpd-ts-host-baseline-accounts
+        -->
         <run>
-            <package name="serve-live" />
+            <package name="host-baseline" />
+        </run>
+
+        <!-- @page odhcpd-ts-deployment Deployment Tests
+              @objective Reproduce the build and link, prove a valid parse.
+              @see @ref odhcpd-ts-deployment-build
+        -->
+        <run>
+            <package name="deployment" />
+        </run>
+
+        <!-- @page odhcpd-ts-parse-safety Parse-safety Tests
+              @objective Fuzz the handler under a sanitizer, plus boundary inputs.
+              @see @ref odhcpd-ts-parse-safety-fuzz_parse
+        -->
+        <run>
+            <package name="parse-safety" />
+        </run>
+
+        <!-- @page odhcpd-ts-known-bugs Known-bugs Tests
+              @objective Record the status of the known findings.
+              @see @ref odhcpd-ts-known-bugs-status
+        -->
+        <run>
+            <package name="known-bugs" />
+        </run>
+
+        <!-- @page odhcpd-ts-analyzer Analyzer Tests
+              @objective Triage analyzer findings (empty: no report provided).
+              @see @ref odhcpd-ts-analyzer-status
+        -->
+        <run>
+            <package name="analyzer" />
         </run>
     </session>
 </package>

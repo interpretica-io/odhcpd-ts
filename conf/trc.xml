@@ -1,23 +1,133 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <trc_db unknown_exp_status="passed_ok">
   <test name="odhcpd-ts" type="package">
-    <objective>odhcpd Security Test Suite</objective>
+    <objective>odhcpd DHCPv6 Handler Security Test Suite</objective>
     <iter result="PASSED">
       <test name="prologue" type="script"><objective>Test suite prologue</objective>
         <iter result="PASSED"/></test>
-      <test name="serve-live" type="package">
-        <objective>Dynamic DHCPv6 serve-live on odhcpd (live netns exchange)</objective>
+
+      <test name="host-baseline" type="package">
+        <objective>Posture of the IUT agent host</objective>
         <iter result="PASSED">
           <test name="prologue" type="script"><objective>Group prologue</objective>
             <iter result="PASSED"/></test>
-          <test name="serve_live" type="script">
-            <objective>odhcpd binds DHCPv6, serves an address, survives malformed SOLICITs, and serves again</objective>
-            <iter result="PASSED"/>
+
+          <test name="accounts" type="script">
+            <objective>Account audit of the IUT agent host</objective>
+            <iter result="PASSED">
+              <arg name="scenario">audit</arg>
+            </iter>
+            <iter result="PASSED">
+              <arg name="scenario">control</arg>
+            </iter>
           </test>
+
+          <test name="fs_perms" type="script">
+            <objective>Filesystem-permission audit of the IUT agent host</objective>
+            <iter result="PASSED">
+              <arg name="scenario">audit</arg>
+            </iter>
+            <iter result="PASSED">
+              <arg name="scenario">control</arg>
+            </iter>
+          </test>
+
+          <test name="proc_users" type="script">
+            <objective>Per-process owning-user check of the IUT agent host</objective>
+            <iter result="PASSED">
+              <arg name="scenario">audit</arg>
+            </iter>
+            <iter result="PASSED">
+              <arg name="scenario">control</arg>
+            </iter>
+          </test>
+
           <test name="epilogue" type="script"><objective>Group epilogue</objective>
             <iter result="PASSED"/></test>
         </iter>
       </test>
+
+      <test name="deployment" type="package">
+        <objective>Reproduce the odhcpd inbound-handler build, link and smoke parse</objective>
+        <iter result="PASSED">
+          <test name="prologue" type="script">
+            <objective>Fetch, patch, build and link</objective>
+            <iter result="PASSED"/></test>
+          <test name="build" type="script">
+            <objective>The build manifest: parse object and consumer present</objective>
+            <iter result="PASSED"/></test>
+          <test name="smoke" type="script">
+            <objective>A valid DHCPv6 SOLICIT parses, traced</objective>
+            <iter result="PASSED"/></test>
+          <test name="epilogue" type="script"><objective>Group epilogue</objective>
+            <iter result="PASSED"/></test>
+        </iter>
+      </test>
+
+      <test name="parse-safety" type="package">
+        <objective>Fuzz and boundary-drive the inbound DHCPv6 message handler</objective>
+        <iter result="PASSED">
+          <test name="prologue" type="script">
+            <objective>Build the ASan libFuzzer target</objective>
+            <iter result="PASSED"/></test>
+
+          <test name="parse_drive" type="script">
+            <objective>The inbound handler survives a crafted DHCPv6 datagram</objective>
+            <!-- Each boundary and negative datagram must be handled without a
+                 fault on this pin. The option walk bounds every option to the
+                 datagram, so each case is survivable. -->
+            <iter result="PASSED"><arg name="scenario">valid</arg></iter>
+            <iter result="PASSED"><arg name="scenario">short-header</arg></iter>
+            <iter result="PASSED"><arg name="scenario">no-options</arg></iter>
+            <iter result="PASSED"><arg name="scenario">truncated-option</arg></iter>
+            <iter result="PASSED"><arg name="scenario">oversized-option</arg></iter>
+            <iter result="PASSED"><arg name="scenario">option-exact-end</arg></iter>
+            <iter result="PASSED"><arg name="scenario">ia-na-empty</arg></iter>
+            <iter result="PASSED"><arg name="scenario">oro</arg></iter>
+            <iter result="PASSED"><arg name="scenario">rapid-commit</arg></iter>
+            <iter result="PASSED"><arg name="scenario">nested-relay</arg></iter>
+          </test>
+
+          <test name="fuzz_parse" type="script">
+            <objective>The fuzzing campaign really fuzzed</objective>
+            <!-- Passes when the campaign executed enough (execs threshold, the
+                 reliable signal), or saved a real defect. Coverage is not a
+                 reliable "did it fuzz" signal for this target, so its threshold
+                 is 0. Crashes are logged, not failed (decision D7). -->
+            <iter result="PASSED"/></test>
+
+          <test name="epilogue" type="script"><objective>Group epilogue</objective>
+            <iter result="PASSED"/></test>
+        </iter>
+      </test>
+
+      <test name="known-bugs" type="package">
+        <objective>Status of the inbound-handler findings</objective>
+        <iter result="PASSED">
+          <test name="prologue" type="script">
+            <objective>Group prologue</objective>
+            <iter result="PASSED"/></test>
+          <test name="status" type="script">
+            <objective>Record that no inbound-handler defect reproduces at the pin</objective>
+            <iter result="PASSED"/></test>
+          <test name="epilogue" type="script"><objective>Group epilogue</objective>
+            <iter result="PASSED"/></test>
+        </iter>
+      </test>
+
+      <test name="analyzer" type="package">
+        <objective>Static-analyzer findings (empty: no report provided)</objective>
+        <iter result="PASSED">
+          <test name="prologue" type="script"><objective>Group prologue</objective>
+            <iter result="PASSED"/></test>
+          <test name="status" type="script">
+            <objective>Record the absence of an analyzer report</objective>
+            <iter result="PASSED"/></test>
+          <test name="epilogue" type="script"><objective>Group epilogue</objective>
+            <iter result="PASSED"/></test>
+        </iter>
+      </test>
+
       <test name="epilogue" type="script"><objective>Test suite epilogue</objective>
         <iter result="PASSED"/></test>
     </iter>

@@ -1,0 +1,74 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>Known-bugs tests</description>
+
+    <!-- @page odhcpd-ts-known-bugs Known-bugs Tests
+          @objective Record the status of the inbound-handler findings.
+
+          @par Test Groups:
+          - @ref odhcpd-ts-known-bugs-status - records that none reproduces
+
+          @par Notes:
+          - No memory-safety defect reproduces in the odhcpd inbound DHCPv6
+            message handler at the pinned revision (docs/findings-intake.md).
+            The QSDK patches are config-reload and NDP/RA correctness fixes,
+            not remote packet memory fixes. The earlier serve-live suite had
+            no crisp known-bad control (a liveness test), so there is no
+            confirmed crash to reproduce.
+          - When an inbound-handler defect is found (for example by the fuzz
+            campaign, decision D7), a reproduce test is added here, generating
+            the crashing datagram at run time and never committing it (D5),
+            with a stable verdict that conf/trc.xml carries as result="FAILED".
+    -->
+
+    <author mailto="aleksandr.terentev@interpretica.io" />
+
+    <session track_conf="silent">
+        <prologue>
+            <script name="prologue">
+                <objective>
+                    Prepare the known-bugs group.
+
+                    - No reproduction is built; none reproduces at the pin.
+
+                    @md
+                </objective>
+            </script>
+        </prologue>
+
+        <epilogue>
+            <script name="epilogue">
+                <objective>
+                    Finalize the known-bugs group.
+
+                    - Nothing to undo.
+
+                    @md
+                </objective>
+            </script>
+        </epilogue>
+
+        <!-- @page odhcpd-ts-known-bugs-status Known-bugs Status
+              @objective Record that no inbound-handler defect reproduces at
+                         the pin.
+
+              @par Scenario:
+              -# Record the intake result in the log.
+
+              @par Expected Results:
+              - The test passes and the report shows the status explicitly.
+        -->
+        <run name="status">
+            <script name="status">
+                <objective>
+                    Record that no inbound-handler defect reproduces at the pin.
+
+                    - The QSDK patches do not touch the inbound message parse.
+                    - The earlier serve-live suite had no known-bad control.
+
+                    @md
+                </objective>
+            </script>
+        </run>
+    </session>
+</package>
