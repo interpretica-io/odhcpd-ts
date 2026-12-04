@@ -122,7 +122,7 @@ main(int argc, char **argv)
 
     TEST_STEP("Bring up the link and start odhcpd");
     CHECK_RC(tsapi_odhcpd_link_up(&ctx));
-    CHECK_RC(tsapi_odhcpd_start(&ctx, TSAPI_ODHCPD_ASAN, &dut));
+    CHECK_RC(tsapi_odhcpd_start(&ctx, TSAPI_ODHCPD_ASAN, false, &dut));
     if (!tsapi_odhcpd_alive(&dut))
         TEST_VERDICT("odhcpd did not start");
 

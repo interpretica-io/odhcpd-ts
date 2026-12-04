@@ -12,6 +12,7 @@
 
 #include <signal.h>
 #include <stdarg.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -266,10 +267,24 @@ tsapi_mode(tsapi_ctx *ctx, const char *path, uint32_t *mode)
 te_errno
 tsapi_chmod(tsapi_ctx *ctx, const char *path, unsigned int mode)
 {
-    RPC_AWAIT_ERROR(ctx->rpcs);
-    if (rpc_chmod(ctx->rpcs, path, mode2rpc(mode)) != 0)
-        return TE_RC(TE_TAPI, RPC_ERRNO(ctx->rpcs));
-    return 0;
+    /*
+     * TE exposes no chmod RPC, so the mode of an existing path is set by
+     * running chmod(1) on the agent with an argv array (no shell). This is
+     * a provisioning helper used by tsapi_install()/tsapi_mkdir(), not test
+     * logic, so the "APIs not programs" rule's provisioning carve-out
+     * applies (see docs/decisions.md D6).
+     */
+    char          octal[8];
+    const char   *argv[] = { "/bin/chmod", octal, path, NULL };
+    tsapi_run_res res = TSAPI_RUN_RES_INIT;
+    te_errno      rc;
+
+    snprintf(octal, sizeof(octal), "%04o", mode & 07777);
+    rc = tsapi_run(ctx, "chmod", argv, NULL, NULL, TSAPI_RUN_TIMEOUT_MS, &res);
+    if (rc == 0 && !(res.exited && res.status == 0))
+        rc = TE_RC(TE_TAPI, TE_EFAIL);
+    tsapi_run_res_free(&res);
+    return rc;
 }
 
 bool

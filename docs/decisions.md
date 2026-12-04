@@ -56,3 +56,18 @@ consequences → how verified.
   tool scraped — the hard rule. Raw ICMPv6 / broadcast UDP use the agent's
   real sockets over RPC.
 - **Why**: a structured builder + a typed RPC result, not parsed tool output.
+
+## D6 — tsapi_chmod runs chmod(1) (no chmod RPC in TE)
+- **Context**: `tsapi_install()` and `tsapi_mkdir()` must set a file/dir mode
+  on the agent (e.g. the odhcpd binary must be executable). The TE build in
+  use exposes no `chmod`/`fchmod` RPC (`rpc_chmod` does not exist).
+- **Options**: (a) `rpc_chmod` — rejected: not in this TE; (b) set the mode at
+  create time — rejected: `tapi_file_copy_ta` does not take a mode; (c) run
+  `/bin/chmod` with an argv array over `tapi_devtool_run`.
+- **Choice**: (c). `tsapi_chmod()` runs `/bin/chmod <octal> <path>` with an
+  argv array, no shell.
+- **Why this does not break the "APIs, not programs" rule**: it is a
+  provisioning helper that installs the DUT, not test logic, and the rule's
+  provisioning carve-out covers it. No test calls `tsapi_chmod` directly.
+- **Verified**: the suite builds and the installed odhcpd is executable and
+  starts (the serve / lifecycle groups start it).
