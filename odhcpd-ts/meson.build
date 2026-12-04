@@ -86,3 +86,7 @@ mydir = package_dir
 package_dir = join_paths(mydir, 'dhcpv6-safety')
 package_tests_c = []
 subdir('dhcpv6-safety')
+
+package_dir = join_paths(mydir, 'serve')
+package_tests_c = []
+subdir('serve')

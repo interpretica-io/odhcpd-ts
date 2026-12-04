@@ -1,0 +1,38 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>DHCPv6 serve and robustness tests</description>
+
+    <!-- @page odhcpd-ts-serve DHCPv6 serve and robustness
+          @objective odhcpd serves a valid DHCPv6 SOLICIT and stays up on
+          malformed or hostile ones.
+
+          @par Tests:
+          - @ref odhcpd-ts-serve-serve_live - serve and robustness
+    -->
+
+    <author mailto="maxim.menshikov@interpretica.io" />
+
+    <session track_conf="silent">
+        <!-- @page odhcpd-ts-serve-serve_live Serve and robustness
+              @objective odhcpd answers a valid SOLICIT and survives malformed
+              and hostile ones, then still answers.
+              @par Requirements: REQ-DHCPV6-SERVE, REQ-DHCPV6-ROBUST
+        -->
+        <run name="serve_live">
+            <script name="serve_live">
+                <objective>odhcpd serves and stays up on malformed packets. @md</objective>
+            </script>
+            <arg name="case_name">
+                <value>valid</value>
+                <value>wrong_type</value>
+                <value>truncated_opt</value>
+                <value>bad_optlen</value>
+                <value>oversized_opt</value>
+                <value>empty_ia</value>
+                <value>dup_ia</value>
+                <value>trailing_junk</value>
+                <value>recover</value>
+            </arg>
+        </run>
+    </session>
+</package>

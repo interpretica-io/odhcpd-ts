@@ -8,6 +8,7 @@
           DHCPv6 exchange.
 
           @par Test Groups:
+          - @ref odhcpd-ts-serve - DHCPv6 serve and robustness
           - @ref odhcpd-ts-dhcpv6-safety - DHCPv6 packet safety
     -->
 
@@ -24,6 +25,9 @@
                 <objective>Finalize test execution. @md</objective>
             </script>
         </epilogue>
+        <run>
+            <package name="serve" />
+        </run>
         <run>
             <package name="dhcpv6-safety" />
         </run>
