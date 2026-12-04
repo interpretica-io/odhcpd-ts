@@ -13,7 +13,6 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <net/if.h>
-#include <ifaddrs.h>
 
 #include "te_defs.h"
 #include "logger_api.h"
@@ -163,36 +162,13 @@ tsapi_dhcpv6_parse(tsapi_dhcpv6_reply *r, const uint8_t *data, size_t len)
 }
 
 /*
- * The first link-local address of @p dev, into @p out. The localhost config
- * shares the agent's netns with the engine, so getifaddrs() sees the veth.
- * Binding this specific address (not the [::] wildcard) keeps port 546 from
- * clashing with a DHCPv6 client the host already runs on another interface
- * (e.g. NetworkManager), which binds 546 on its own link-local addresses.
+ * The client address to send DHCPv6 from when the caller gives none. It is
+ * the stable global that tsapi_odhcpd_link_up() puts on the client veth.
+ * Binding this (not the [::] wildcard, and not the unreliable link-local)
+ * keeps port 546 from clashing with a DHCPv6 client the host may already run
+ * on the shared netns, and odhcpd replies to this source address.
  */
-static bool
-get_link_local(const char *dev, struct in6_addr *out)
-{
-    struct ifaddrs *ifa, *p;
-    bool            found = false;
-
-    if (getifaddrs(&ifa) != 0)
-        return false;
-    for (p = ifa; p != NULL; p = p->ifa_next) {
-        struct sockaddr_in6 *s6 = (struct sockaddr_in6 *)p->ifa_addr;
-
-        if (s6 == NULL || s6->sin6_family != AF_INET6)
-            continue;
-        if (p->ifa_name == NULL || strcmp(p->ifa_name, dev) != 0)
-            continue;
-        if (!IN6_IS_ADDR_LINKLOCAL(&s6->sin6_addr))
-            continue;
-        *out = s6->sin6_addr;
-        found = true;
-        break;
-    }
-    freeifaddrs(ifa);
-    return found;
-}
+#define TSAPI_DHCPV6_CLIENT_ADDR "2001:db8:1::2"
 
 te_errno
 tsapi_dhcpv6_send(tsapi_ctx *ctx, const char *dev, const char *src6,
@@ -228,11 +204,10 @@ tsapi_dhcpv6_send(tsapi_ctx *ctx, const char *dev, const char *src6,
     }
 
     src.sin6_port = htons(546);
-    src.sin6_scope_id = idx;
-    if (src6 != NULL)
-        inet_pton(AF_INET6, src6, &src.sin6_addr);
-    else
-        (void)get_link_local(dev, &src.sin6_addr);
+    inet_pton(AF_INET6, src6 != NULL ? src6 : TSAPI_DHCPV6_CLIENT_ADDR,
+              &src.sin6_addr);
+    /* a scope id is only meaningful for a link-local source */
+    src.sin6_scope_id = IN6_IS_ADDR_LINKLOCAL(&src.sin6_addr) ? idx : 0;
     dst.sin6_port = htons(547);
     dst.sin6_scope_id = idx;
     inet_pton(AF_INET6, "ff02::1:2", &dst.sin6_addr);
