@@ -1,7 +1,7 @@
 # Build + analysis artifacts (produced on the native host; never committed)
-build/
-build-dut/
-dut-prefix/
+/build/
+/build-dut/
+/dut-prefix/
 tmp/
 *.log
 log.txt
@@ -10,6 +10,6 @@ tmp_raw_log
 meta_data.json
 ta.*
 builder.log.*
-meson-logs/
+/meson-logs/
 tmp/
 conf/builder.conf.lock
