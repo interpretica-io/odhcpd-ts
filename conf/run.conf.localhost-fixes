@@ -1,0 +1,6 @@
+# Localhost against fixed odhcpd: master + dut/master-fixes/patches. The
+# tests whose bug a patch fixes are expected to pass (TRC tag odhcpd_fixes);
+# on plain master they fail as known issues.
+--opts=run.conf.localhost
+--script=env.fixes
+--trc-tag=odhcpd_fixes

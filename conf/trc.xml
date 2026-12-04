@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<trc_db unknown_exp_status="passed_ok">
+  <test name="odhcpd-ts" type="package">
+    <objective>odhcpd Security Test Suite</objective><notes/>
+    <iter result="PASSED"><notes/>
+      <test name="prologue" type="script"><objective>Suite prologue</objective><notes/>
+        <iter result="PASSED"><notes/></iter></test>
+      <test name="dhcpv6-safety" type="package">
+        <objective>DHCPv6 packet safety</objective><notes/>
+        <iter result="PASSED"><notes/>
+          <test name="dnr_flood" type="script">
+            <objective>A SOLICIT repeating the DNR option must be safe</objective><notes/>
+            <iter result="PASSED"><arg name="repeats">1</arg><notes/></iter>
+            <iter result="PASSED"><arg name="repeats">700</arg>
+              <notes>open odhcpd bug, fixed by dut/master-fixes (cfg localhost-fixes)</notes>
+              <results tags="!odhcpd_fixes"><result value="FAILED">
+                <verdict>odhcpd crashed under a repeated-DNR SOLICIT</verdict>
+              </result></results>
+            </iter>
+          </test>
+        </iter>
+      </test>
+      <test name="epilogue" type="script"><objective>Suite epilogue</objective><notes/>
+        <iter result="PASSED"><notes/></iter></test>
+    </iter>
+  </test>
+</trc_db>

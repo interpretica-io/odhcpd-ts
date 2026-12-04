@@ -1,0 +1,34 @@
+From baca625aed9cf2d5e03f30eee5267d8e0fd0911d Mon Sep 17 00:00:00 2001
+From: Maxim Menshikov <maxim.menshikov@interpretica.io>
+Date: Wed, 2 Dec 2026 23:11:37 +0000
+Subject: [PATCH 2/2] dhcpv4: build the captive-portal option once
+
+The captive-portal option is built inside the loop over the client's
+requested options. A parameter request list that names option 114 more
+than once runs alloca() and memcpy() again on each repeat, though every
+pass writes the same iov slot and the option is sent only once. Build it
+once.
+
+Co-developed-by: Midair <assistant@midair.dev>
+Signed-off-by: Maxim Menshikov <maxim.menshikov@interpretica.io>
+---
+ src/dhcpv4.c | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/src/dhcpv4.c b/src/dhcpv4.c
+index 073f6a2..ae153df 100644
+--- a/src/dhcpv4.c
++++ b/src/dhcpv4.c
+@@ -1445,7 +1445,8 @@ void dhcpv4_handle_msg(void *src_addr, void *data, size_t len,
+ 
+ 		case DHCPV4_OPT_CAPTIVE_PORTAL:
+ 			size_t uri_len = iface->captive_portal_uri_len;
+-			if (uri_len == 0 || uri_len > UINT8_MAX)
++			if (iov[IOV_CAPTIVE_PORTAL].iov_len || uri_len == 0 ||
++			    uri_len > UINT8_MAX)
+ 				break;
+ 
+ 			uint8_t *buf = alloca(2 + uri_len);
+-- 
+2.54.0 (Apple Git-157)
+

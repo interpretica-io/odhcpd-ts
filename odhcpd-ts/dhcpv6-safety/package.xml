@@ -1,0 +1,31 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>DHCPv6 packet-safety tests</description>
+
+    <!-- @page odhcpd-ts-dhcpv6-safety DHCPv6 packet safety
+          @objective odhcpd must parse hostile DHCPv6 packets without
+          crashing or leaking memory.
+
+          @par Tests:
+          - @ref odhcpd-ts-dhcpv6-safety-dnr_flood - repeated DNR option
+    -->
+
+    <author mailto="maxim.menshikov@interpretica.io" />
+
+    <session track_conf="silent">
+        <!-- @page odhcpd-ts-dhcpv6-safety-dnr_flood Repeated DNR option
+              @objective A SOLICIT whose ORO repeats option 144 must not
+              crash odhcpd or leak stack in the reply.
+              @par Requirements: REQ-DHCPV6-DNR
+        -->
+        <run name="dnr_flood">
+            <script name="dnr_flood">
+                <objective>A SOLICIT repeating the DNR option must be safe. @md</objective>
+            </script>
+            <arg name="repeats">
+                <value>1</value>
+                <value>700</value>
+            </arg>
+        </run>
+    </session>
+</package>
