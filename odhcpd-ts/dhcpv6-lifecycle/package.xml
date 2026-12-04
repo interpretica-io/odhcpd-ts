@@ -1,0 +1,44 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>DHCPv6 message lifecycle tests</description>
+
+    <!-- @page odhcpd-ts-dhcpv6-lifecycle DHCPv6 message lifecycle
+          @objective odhcpd handles every DHCPv6 message correctly and stays
+          up under stateful abuse, option boundaries and floods.
+
+          @par Tests:
+          - @ref odhcpd-ts-dhcpv6-lifecycle-lifecycle - message lifecycle
+    -->
+
+    <author mailto="maxim.menshikov@interpretica.io" />
+
+    <session track_conf="silent">
+        <!-- @page odhcpd-ts-dhcpv6-lifecycle-lifecycle DHCPv6 lifecycle
+              @objective Each DHCPv6 message type, boundary and abuse case is
+              handled without a crash; functional cases get the right reply.
+              @par Requirements: REQ-V6-01..15
+        -->
+        <run name="lifecycle">
+            <script name="lifecycle">
+                <objective>odhcpd handles the DHCPv6 lifecycle safely. @md</objective>
+            </script>
+            <arg name="case_name">
+                <value>solicit_advertise</value>
+                <value>rapid_commit</value>
+                <value>request_no_solicit</value>
+                <value>renew_unknown</value>
+                <value>rebind_unknown</value>
+                <value>release_empty</value>
+                <value>decline_empty</value>
+                <value>confirm_empty</value>
+                <value>info_request</value>
+                <value>ia_option_short</value>
+                <value>duid_short</value>
+                <value>duid_long</value>
+                <value>fqdn_oversized</value>
+                <value>many_ia</value>
+                <value>flood_request</value>
+            </arg>
+        </run>
+    </session>
+</package>

@@ -9,6 +9,7 @@
 
           @par Test Groups:
           - @ref odhcpd-ts-serve - DHCPv6 serve and robustness
+          - @ref odhcpd-ts-dhcpv6-lifecycle - DHCPv6 message lifecycle
           - @ref odhcpd-ts-dhcpv6-safety - DHCPv6 packet safety
     -->
 
@@ -27,6 +28,9 @@
         </epilogue>
         <run>
             <package name="serve" />
+        </run>
+        <run>
+            <package name="dhcpv6-lifecycle" />
         </run>
         <run>
             <package name="dhcpv6-safety" />

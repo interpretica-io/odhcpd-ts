@@ -22,6 +22,29 @@
           </test>
         </iter>
       </test>
+      <test name="dhcpv6-lifecycle" type="package">
+        <objective>DHCPv6 message lifecycle</objective><notes/>
+        <iter result="PASSED"><notes/>
+          <test name="lifecycle" type="script">
+            <objective>odhcpd handles the DHCPv6 lifecycle safely</objective><notes/>
+            <iter result="PASSED"><arg name="case_name">solicit_advertise</arg><notes/></iter>
+            <iter result="PASSED"><arg name="case_name">rapid_commit</arg><notes/></iter>
+            <iter result="PASSED"><arg name="case_name">request_no_solicit</arg><notes/></iter>
+            <iter result="PASSED"><arg name="case_name">renew_unknown</arg><notes/></iter>
+            <iter result="PASSED"><arg name="case_name">rebind_unknown</arg><notes/></iter>
+            <iter result="PASSED"><arg name="case_name">release_empty</arg><notes/></iter>
+            <iter result="PASSED"><arg name="case_name">decline_empty</arg><notes/></iter>
+            <iter result="PASSED"><arg name="case_name">confirm_empty</arg><notes/></iter>
+            <iter result="PASSED"><arg name="case_name">info_request</arg><notes/></iter>
+            <iter result="PASSED"><arg name="case_name">ia_option_short</arg><notes/></iter>
+            <iter result="PASSED"><arg name="case_name">duid_short</arg><notes/></iter>
+            <iter result="PASSED"><arg name="case_name">duid_long</arg><notes/></iter>
+            <iter result="PASSED"><arg name="case_name">fqdn_oversized</arg><notes/></iter>
+            <iter result="PASSED"><arg name="case_name">many_ia</arg><notes/></iter>
+            <iter result="PASSED"><arg name="case_name">flood_request</arg><notes/></iter>
+          </test>
+        </iter>
+      </test>
       <test name="dhcpv6-safety" type="package">
         <objective>DHCPv6 packet safety</objective><notes/>
         <iter result="PASSED"><notes/>
