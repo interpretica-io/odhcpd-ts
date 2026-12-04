@@ -109,14 +109,16 @@ tsapi_odhcpd_link_up(tsapi_ctx *ctx)
         return rc;
 
     /*
-     * A stable global address on the client side to send DHCPv6 from. The
-     * client link-local is unreliable to bind (under docker --network host
-     * the machine may run its own DHCPv6 client on port 546, and a tentative
-     * or absent link-local yields EADDRINUSE/EADDRNOTAVAIL). odhcpd replies
-     * to the request's source address, so this global receives the reply.
+     * A fixed link-local on the client side to send DHCPv6 from. DHCPv6
+     * clients must use a link-local source (odhcpd ignores a globally-sourced
+     * SOLICIT), but the auto-generated link-local is unreliable to bind here:
+     * under docker --network host the machine runs its own DHCPv6 client on
+     * port 546, so a wildcard bind clashes (EADDRINUSE) and the tentative
+     * auto address gives EADDRNOTAVAIL. A fixed, unique fe80::2 avoids both,
+     * and odhcpd replies to it over the veth pair.
      */
     memset(&a6.sin6_addr, 0, sizeof(a6.sin6_addr));
-    inet_pton(AF_INET6, "2001:db8:1::2", &a6.sin6_addr);
+    inet_pton(AF_INET6, "fe80::2", &a6.sin6_addr);
     rc = tapi_cfg_base_if_add_net_addr(ctx->ta.ptr, c,
                                        (const struct sockaddr *)&a6, 64,
                                        false, &h);

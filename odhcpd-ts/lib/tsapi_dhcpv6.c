@@ -168,7 +168,7 @@ tsapi_dhcpv6_parse(tsapi_dhcpv6_reply *r, const uint8_t *data, size_t len)
  * keeps port 546 from clashing with a DHCPv6 client the host may already run
  * on the shared netns, and odhcpd replies to this source address.
  */
-#define TSAPI_DHCPV6_CLIENT_ADDR "2001:db8:1::2"
+#define TSAPI_DHCPV6_CLIENT_ADDR "fe80::2"
 
 te_errno
 tsapi_dhcpv6_send(tsapi_ctx *ctx, const char *dev, const char *src6,
